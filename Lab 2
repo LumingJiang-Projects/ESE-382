@@ -1,0 +1,212 @@
+ESE 382 Lab 2
+
+-------------------------------------------------------------------------------------------------------------------
+library IEEE;
+use IEEE.std_logic_1164.all;
+
+entity oct_seven is
+    port(
+        c : in STD_LOGIC;
+        b : in STD_LOGIC;
+        a : in STD_LOGIC;
+        Seg_a : out STD_LOGIC;
+        Seg_b : out STD_LOGIC;
+        Seg_c : out STD_LOGIC;
+        Seg_d : out STD_LOGIC;
+        Seg_e : out STD_LOGIC;
+        Seg_f : out STD_LOGIC;
+        Seg_g : out STD_LOGIC
+    );
+end oct_seven;
+
+architecture bool_eqn of oct_seven is
+begin
+
+    Seg_a <= (c or b or not a) and (not c or b or a);
+    Seg_b <= (not c or b or not a) and (not c or not b or a);
+    Seg_c <= (c or not b or a);
+    Seg_d <= (c or b or not a) and (not c or b or a) and (not c or not b or not a);
+    Seg_e <= (c or b or not a) and (c or not b or not a) and (not c or b or a) and (not c or b or not a) and (not c or not b or not a);
+    Seg_f <= (c or b or not a) and (c or not b or a) and (c or not b or not a) and (not c or not b or not a);
+    Seg_g <= (c or b or a) and (c or b or not a) and (not c or not b or not a);
+
+end bool_eqn;
+-------------------------------------------------------------------------------------------------------------------
+library IEEE;
+use IEEE.std_logic_1164.all;
+
+entity bcd_seven is
+    port(
+        d : in STD_LOGIC;
+        c : in STD_LOGIC;
+        b : in STD_LOGIC;
+        a : in STD_LOGIC;
+        Seg_a : out STD_LOGIC;
+        Seg_b : out STD_LOGIC;
+        Seg_c : out STD_LOGIC;
+        Seg_d : out STD_LOGIC;
+        Seg_e : out STD_LOGIC;
+        Seg_f : out STD_LOGIC;
+        Seg_g : out STD_LOGIC
+    );
+end bcd_seven;
+
+architecture bool_eqn of bcd_seven is
+begin
+
+    Seg_a <= (d or c or b or not a) and (d or not c or b or a);
+    Seg_b <= (d or not c or b or not a) and (d or not c or not b or a);
+    Seg_c <= (d or c or not b or a);
+    Seg_d <= (d or c or b or not a) and (d or not c or b or a) and (d or not c or not b or not a);
+    Seg_e <= (d or c or b or not a) and (d or c or not b or not a) and (d or not c or b or a) and (d or not c or b or not a) and (d or not c or not b or not a) and (not d or c or b or not a);
+    Seg_f <= (d or c or b or not a) and (d or c or not b or a) and (d or c or not b or not a) and (d or not c or not b or not a);
+    Seg_g <= (d or c or b or a) and (d or c or b or not a) and (d or not c or not b or not a);
+
+end bool_eqn;
+-------------------------------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+entity bcd_seven_tb is
+end bcd_seven_tb;
+
+architecture tb_architecture of bcd_seven_tb is
+
+    signal d : std_logic;
+    signal c : std_logic;
+    signal b : std_logic;
+    signal a : std_logic;
+
+    signal seg_a : std_logic;
+    signal seg_b : std_logic;
+    signal seg_c : std_logic;
+    signal seg_d : std_logic;
+    signal seg_e : std_logic;
+    signal seg_f : std_logic;
+    signal seg_g : std_logic;
+
+    constant period : time := 20 ns;
+
+begin
+
+    UUT : entity bcd_seven
+    port map (
+        d => d,
+        c => c,
+        b => b,
+        a => a,
+        seg_a => seg_a,
+        seg_b => seg_b,
+        seg_c => seg_c,
+        seg_d => seg_d,
+        seg_e => seg_e,
+        seg_f => seg_f,
+        seg_g => seg_g
+    );
+
+    stim: process
+    begin
+        for i in 0 to 15 loop
+            (d, c, b, a) <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        std.env.finish;
+    end process;
+
+end tb_architecture;
+-------------------------------------------------------------------------------------------------------------------
+library IEEE;
+use IEEE.std_logic_1164.all;
+
+entity hex_seven is
+    port(
+        d : in STD_LOGIC;
+        c : in STD_LOGIC;
+        b : in STD_LOGIC;
+        a : in STD_LOGIC;
+        Seg_a : out STD_LOGIC;
+        Seg_b : out STD_LOGIC;
+        Seg_c : out STD_LOGIC;
+        Seg_d : out STD_LOGIC;
+        Seg_e : out STD_LOGIC;
+        Seg_f : out STD_LOGIC;
+        Seg_g : out STD_LOGIC
+    );
+end hex_seven;
+
+architecture bool_eqn of hex_seven is
+begin
+
+    Seg_a <= (d or c or b or not a) and (d or not c or b or a) and (not d or c or not b or not a) and (not d or not c or b or not a);
+
+    Seg_b <= (d or not c or b or not a) and (d or not c or not b or a) and (not d or c or not b or not a) and (not d or not c or b or a) and (not d or not c or not b or a) and (not d or not c or not b or not a);
+
+    Seg_c <= (d or c or not b or a) and (not d or not c or b or a) and (not d or not c or not b or a) and (not d or not c or not b or not a);
+
+    Seg_d <= (d or c or b or not a) and (d or not c or b or a) and (d or not c or not b or not a) and (not d or c or not b or a) and (not d or not c or not b or not a);
+
+    Seg_e <= (d or c or b or not a) and (d or c or not b or not a) and (d or not c or b or a) and (d or not c or b or not a) and (d or not c or not b or not a) and (not d or c or b or not a);
+
+    Seg_f <= (d or c or b or not a) and (d or c or not b or a) and (d or c or not b or not a) and (d or not c or not b or not a) and (not d or not c or b or not a);
+
+    Seg_g <= (d or c or b or a) and (d or c or b or not a) and (d or not c or not b or not a) and (not d or not c or b or a);
+
+end bool_eqn;
+-------------------------------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+entity Hex_seven_tb is
+end Hex_seven_tb;
+
+architecture tb_architecture of Hex_seven_tb is
+
+    signal d : std_logic;
+    signal c : std_logic;
+    signal b : std_logic;
+    signal a : std_logic;
+
+    signal seg_a : std_logic;
+    signal seg_b : std_logic;
+    signal seg_c : std_logic;
+    signal seg_d : std_logic;
+    signal seg_e : std_logic;
+    signal seg_f : std_logic;
+    signal seg_g : std_logic;
+
+    constant period : time := 20 ns;
+
+begin
+
+    UUT : entity Hex_seven
+    port map (
+        d => d,
+        c => c,
+        b => b,
+        a => a,
+        seg_a => seg_a,
+        seg_b => seg_b,
+        seg_c => seg_c,
+        seg_d => seg_d,
+        seg_e => seg_e,
+        seg_f => seg_f,
+        seg_g => seg_g
+    );
+
+    stim: process
+    begin
+        for i in 0 to 15 loop
+            (d, c, b, a) <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        std.env.finish;
+    end process;
+
+end tb_architecture;
+-------------------------------------------------------------------------------------------------------------------
