@@ -1,0 +1,358 @@
+ESE 382 Lab 5
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity hex_mux_e is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_e;
+
+architecture hex_mux_case of hex_mux_e is
+    signal sel : std_logic_vector(1 downto 0);
+begin
+
+    sel <= s1 & s0;
+
+    process(hex_0, hex_1, hex_2, hex_3, sel)
+    begin
+        case sel is
+            when "00" => hex_out <= hex_0;
+            when "01" => hex_out <= hex_1;
+            when "10" => hex_out <= hex_2;
+            when "11" => hex_out <= hex_3;
+            when others => hex_out <= "0000";
+        end case;
+    end process;
+
+end hex_mux_case;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity hex_mux_u is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s3, s2, s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_u;
+
+architecture hex_mux_case of hex_mux_u is
+    signal sel : std_logic_vector(3 downto 0);
+begin
+
+    sel <= (s3, s2, s1, s0);
+
+    process(hex_0, hex_1, hex_2, hex_3, sel)
+    begin
+        case sel is
+            when "0000" => hex_out <= hex_0;
+            when "0001" => hex_out <= hex_1;
+            when "0010" => hex_out <= hex_2;
+            when "0011" => hex_out <= hex_3;
+            when others => hex_out <= "0000";
+        end case;
+    end process;
+
+end hex_mux_case;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+entity hex_mux_e_tb is
+end hex_mux_e_tb;
+
+architecture tb_architecture of hex_mux_e_tb is
+    signal s1 : std_logic;
+    signal s0 : std_logic;
+    signal hex_0 : std_logic_vector(3 downto 0);
+    signal hex_1 : std_logic_vector(3 downto 0);
+    signal hex_2 : std_logic_vector(3 downto 0);
+    signal hex_3 : std_logic_vector(3 downto 0);
+    signal hex_out : std_logic_vector(3 downto 0);
+
+    constant period : time := 20 ns;
+
+begin
+
+    UUT : entity hex_mux_e
+    port map (
+        hex_out => hex_out,
+        s1 => s1,
+        s0 => s0,
+        hex_0 => hex_0,
+        hex_1 => hex_1,
+        hex_2 => hex_2,
+        hex_3 => hex_3
+    );
+
+    stim: process
+    begin
+        -- Select channel 0
+        s1 <= '0'; s0 <= '0';
+        hex_0 <= "0000"; hex_1 <= "0000";
+        hex_2 <= "0000"; hex_3 <= "0000";
+
+        for i in 0 to 15 loop
+            hex_0 <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        -- Select channel 1
+        s1 <= '0'; s0 <= '1';
+        hex_0 <= "0000"; hex_1 <= "0000";
+        hex_2 <= "0000"; hex_3 <= "0000";
+
+        for i in 0 to 15 loop
+            hex_1 <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        -- Select channel 2
+        s1 <= '1'; s0 <= '0';
+        hex_0 <= "0000"; hex_1 <= "0000";
+        hex_2 <= "0000"; hex_3 <= "0000";
+
+        for i in 0 to 15 loop
+            hex_2 <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        -- Select channel 3
+        s1 <= '1'; s0 <= '1';
+        hex_0 <= "0000"; hex_1 <= "0000";
+        hex_2 <= "0000"; hex_3 <= "0000";
+
+        for i in 0 to 15 loop
+            hex_3 <= std_logic_vector(to_unsigned(i, 4));
+            wait for period;
+        end loop;
+
+        std.env.finish;
+
+    end process;
+
+end tb_architecture;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity tb_hex_mux_all is
+end tb_hex_mux_all;
+
+architecture sim of tb_hex_mux_all is
+
+    signal hex_0, hex_1, hex_2, hex_3 : std_logic_vector(3 downto 0);
+    signal s1, s0 : std_logic;
+    signal s3, s2, s1_u, s0_u : std_logic;
+
+    signal hex_out : std_logic_vector(3 downto 0);
+
+begin
+
+    uut: entity work.hex_mux_u
+    port map(
+        hex_0 => hex_0,
+        hex_1 => hex_1,
+        hex_2 => hex_2,
+        hex_3 => hex_3,
+        s3 => s3,
+        s2 => s2,
+        s1 => s1,
+        s0 => s0,
+        hex_out => hex_out
+    );
+
+    stimulus: process
+    begin
+        -- Assign test values to all inputs
+        hex_0 <= "0001";
+        hex_1 <= "0010";
+        hex_2 <= "0100";
+        hex_3 <= "1000";
+
+        -- Unencoded
+
+        -- hex_0 selected
+        s3 <= '0'; s2 <= '0'; s1_u <= '0'; s0_u <= '1';
+        wait for 10 ns;
+
+        -- hex_1 selected
+        s3 <= '0'; s2 <= '0'; s1_u <= '1'; s0_u <= '0';
+        wait for 10 ns;
+
+        -- hex_2 selected
+        s3 <= '0'; s2 <= '1'; s1_u <= '0'; s0_u <= '0';
+        wait for 10 ns;
+
+        -- hex_3 selected
+        s3 <= '1'; s2 <= '0'; s1_u <= '0'; s0_u <= '0';
+        wait for 10 ns;
+
+        wait;
+    end process;
+
+end sim;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity hex_mux_e_if is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_e_if;
+
+architecture hex_mux_if of hex_mux_e_if is
+begin
+
+    process(hex_0, hex_1, hex_2, hex_3, s1, s0)
+    begin
+
+        if (s1 = '0' and s0 = '0') then
+            hex_out <= hex_0;
+
+        elsif (s1 = '0' and s0 = '1') then
+            hex_out <= hex_1;
+
+        elsif (s1 = '1' and s0 = '0') then
+            hex_out <= hex_2;
+
+        else
+            hex_out <= hex_3;
+
+        end if;
+
+    end process;
+
+end hex_mux_if;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity hex_mux_u_if is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s3, s2, s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_u_if;
+
+architecture hex_mux_if of hex_mux_u_if is
+begin
+
+    process(hex_0, hex_1, hex_2, hex_3, s3, s2, s1, s0)
+    begin
+
+        if s0 = '1' then
+            hex_out <= hex_0;
+
+        elsif s1 = '1' then
+            hex_out <= hex_1;
+
+        elsif s2 = '1' then
+            hex_out <= hex_2;
+
+        elsif s3 = '1' then
+            hex_out <= hex_3;
+
+        else
+            hex_out <= (others => '0');
+
+        end if;
+
+    end process;
+
+end hex_mux_if;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity hex_mux_encoded is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_encoded;
+
+architecture hex_mux_loop of hex_mux_encoded is
+begin
+
+    process(hex_0, hex_1, hex_2, hex_3, s1, s0)
+    begin
+
+        hex_out <= (others => '0');
+
+        for i in 0 to 3 loop
+
+            if i = to_integer(unsigned(s1 & s0)) then
+
+                if i = 0 then
+                    hex_out <= hex_0;
+                elsif i = 1 then
+                    hex_out <= hex_1;
+                elsif i = 2 then
+                    hex_out <= hex_2;
+                else
+                    hex_out <= hex_3;
+                end if;
+
+            end if;
+
+        end loop;
+
+    end process;
+
+end hex_mux_loop;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity hex_mux_unencoded is
+    port(
+        hex_0, hex_1, hex_2, hex_3 : in std_logic_vector(3 downto 0);
+        s3, s2, s1, s0 : in std_logic;
+        hex_out : out std_logic_vector(3 downto 0)
+    );
+end hex_mux_unencoded;
+
+architecture hex_mux_loop of hex_mux_unencoded is
+begin
+
+    process(hex_0, hex_1, hex_2, hex_3, s3, s2, s1, s0)
+    begin
+
+        hex_out <= (others => '0');
+
+        for i in 0 to 3 loop
+
+            if i = 0 and s0 = '1' then
+                hex_out <= hex_0;
+
+            elsif i = 1 and s1 = '1' then
+                hex_out <= hex_1;
+
+            elsif i = 2 and s2 = '1' then
+                hex_out <= hex_2;
+
+            elsif i = 3 and s3 = '1' then
+                hex_out <= hex_3;
+
+            end if;
+
+        end loop;
+
+    end process;
+
+end hex_mux_loop;
