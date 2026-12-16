@@ -1,0 +1,401 @@
+ESE 382 Lab 6
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity testbench is
+end testbench;
+
+architecture behavior of testbench is
+
+    -- Local signals
+    signal s, a : std_logic;
+    signal y1, y2 : std_logic;
+
+begin
+
+    -- Unit Under Test
+    uut: entity work.demultiplexer
+    port map(
+        s => s,
+        a => a,
+        y1 => y1,
+        y2 => y2
+    );
+
+    tb : process
+        constant period : time := 20 ns;
+    begin
+
+        s <= '0';
+        a <= '0';
+        wait for period;
+
+        s <= '0';
+        a <= '1';
+        wait for period;
+
+        s <= '1';
+        a <= '0';
+        wait for period;
+
+        s <= '1';
+        a <= '1';
+        wait for period;
+
+        wait;
+
+    end process;
+
+end behavior;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity tb_smpl_combo is
+end tb_smpl_combo;
+
+architecture simple of tb_smpl_combo is
+
+    -- Signals
+    signal a, b, c : std_logic := '0';
+    signal x, y : std_logic;
+
+begin
+
+    uut: entity smpl_combo
+    port map (
+        a => a,
+        b => b,
+        c => c,
+        x => x,
+        y => y
+    );
+
+    process
+        constant period : time := 10 ns;
+    begin
+
+        for i in 0 to 7 loop
+
+            case i is
+                when 0 => a <= '0'; b <= '0'; c <= '0';
+                when 1 => a <= '0'; b <= '0'; c <= '1';
+                when 2 => a <= '0'; b <= '1'; c <= '0';
+                when 3 => a <= '0'; b <= '1'; c <= '1';
+                when 4 => a <= '1'; b <= '0'; c <= '0';
+                when 5 => a <= '1'; b <= '0'; c <= '1';
+                when 6 => a <= '1'; b <= '1'; c <= '0';
+                when 7 => a <= '1'; b <= '1'; c <= '1';
+                when others => null;
+            end case;
+
+            wait for period;
+
+            -- Check outputs
+            case i is
+                when 0 =>
+                    assert (x='0' and y='0')
+                    report "Error at 000" severity error;
+                when 1 =>
+                    assert (x='1' and y='0')
+                    report "Error at 001" severity error;
+                when 2 =>
+                    assert (x='1' and y='1')
+                    report "Error at 010" severity error;
+                when 3 =>
+                    assert (x='0' and y='1')
+                    report "Error at 011" severity error;
+                when 4 =>
+                    assert (x='0' and y='1')
+                    report "Error at 100" severity error;
+                when 5 =>
+                    assert (x='0' and y='0')
+                    report "Error at 101" severity error;
+                when 6 =>
+                    assert (x='0' and y='1')
+                    report "Error at 110" severity error;
+                when 7 =>
+                    assert (x='1' and y='1')
+                    report "Error at 111" severity error;
+                when others => null;
+            end case;
+
+        end loop;
+
+        report "All test cases passed!" severity note;
+
+        wait;
+    end process;
+
+end simple;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity nand_3 is
+    port(
+        i0, i1, i2 : in std_logic;
+        o0 : out std_logic
+    );
+end nand_3;
+
+architecture dataflow of nand_3 is
+begin
+
+    o0 <= not (i0 and i1 and i2);
+
+end dataflow;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity nand_2 is
+    port(
+        i0, i1 : in std_logic;
+        o0 : out std_logic
+    );
+end nand_2;
+
+architecture dataflow of nand_2 is
+begin
+
+    o0 <= not (i0 and i1);
+
+end dataflow;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity nand_ckt is
+    port(
+        a, b, c, d, e : in std_logic;
+        f : out std_logic
+    );
+end nand_ckt;
+
+architecture structural of nand_ckt is
+    signal s1, s2 : std_logic;
+begin
+
+    u1: entity work.nand_3
+    port map (
+        i0 => a,
+        i1 => b,
+        i2 => c,
+        o0 => s1
+    );
+
+    u2: entity work.nand_2
+    port map (
+        i0 => d,
+        i1 => e,
+        o0 => s2
+    );
+
+    u3: entity work.nand_2
+    port map (
+        i0 => s1,
+        i1 => s2,
+        o0 => f
+    );
+
+end structural;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity tb_nand_ckt is
+end tb_nand_ckt;
+
+architecture behavior of tb_nand_ckt is
+
+    -- DUT signals
+    signal a, b, c, d, e : std_logic := '0';
+    signal f : std_logic;
+
+begin
+
+    -- Instantiate DUT
+    uut: entity work.nand_ckt
+    port map (
+        a => a,
+        b => b,
+        c => c,
+        d => d,
+        e => e,
+        f => f
+    );
+
+    -- Stimulus process
+    stim_proc: process
+
+        -- Variable for inputs abcde
+        variable abcde : std_logic_vector(4 downto 0);
+
+    begin
+
+        -- 2 to the 5 inputs = 32
+        for i in 0 to 31 loop
+
+            -- Converts to unsigned then into a vector
+            abcde := std_logic_vector(to_unsigned(i, 5));
+
+            -- As i increases, these inputs change
+            a <= abcde(4);
+            b <= abcde(3);
+            c <= abcde(2);
+            d <= abcde(1);
+            e <= abcde(0);
+
+            wait for 10 ns;
+
+        end loop;
+
+        wait;
+    end process;
+
+end behavior;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity octal_2_seven is
+    port (
+        b2, b1, b0 : in std_logic;
+        a, b, c, d, e, f, g : out std_logic
+    );
+end octal_2_seven;
+
+architecture dataflow of octal_2_seven is
+begin
+
+    a <= (not b2 and not b1 and not b0) or
+         (not b2 and b1 and not b0) or
+         (b2 and not b1 and not b0) or
+         (b2 and b1 and not b0);
+
+    b <= (not b2 and not b1 and not b0) or
+         (not b2 and not b1 and b0) or
+         (not b2 and b1 and not b0) or
+         (b2 and b1 and not b0);
+
+    c <= (not b2 and not b1 and not b0) or
+         (not b2 and not b1 and b0) or
+         (not b2 and b1 and b0) or
+         (b2 and not b1 and not b0) or
+         (b2 and not b1 and b0) or
+         (b2 and b1 and not b0) or
+         (b2 and b1 and b0);
+
+    d <= (not b2 and not b1 and not b0) or
+         (not b2 and b1 and not b0) or
+         (not b2 and b1 and b0) or
+         (b2 and not b1 and not b0) or
+         (b2 and not b1 and b0);
+
+    e <= (not b2 and not b1 and not b0) or
+         (not b2 and b1 and not b0) or
+         (b2 and not b1 and not b0);
+
+    f <= (not b2 and not b1 and not b0) or
+         (b2 and not b1 and not b0) or
+         (b2 and not b1 and b0) or
+         (b2 and b1 and not b0);
+
+    g <= (not b2 and b1 and not b0) or
+         (not b2 and b1 and b0) or
+         (b2 and not b1 and not b0) or
+         (b2 and not b1 and b0) or
+         (b2 and b1 and not b0);
+
+end dataflow;
+----------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity tb_octal_2_seven is
+end tb_octal_2_seven;
+
+architecture simple of tb_octal_2_seven is
+
+    -- Inputs
+    signal b2, b1, b0 : std_logic := '0';
+
+    -- Outputs
+    signal a, b, c, d, e, f, g : std_logic;
+
+begin
+
+    -- UUT
+    uut: entity octal_2_seven
+    port map (
+        b2 => b2, b1 => b1, b0 => b0,
+        a => a, b => b, c => c,
+        d => d, e => e, f => f, g => g
+    );
+
+    process
+        constant period : time := 10 ns;
+    begin
+
+        for i in 0 to 7 loop
+
+            -- Apply inputs
+            case i is
+                when 0 => b2 <= '0'; b1 <= '0'; b0 <= '0';
+                when 1 => b2 <= '0'; b1 <= '0'; b0 <= '1';
+                when 2 => b2 <= '0'; b1 <= '1'; b0 <= '0';
+                when 3 => b2 <= '0'; b1 <= '1'; b0 <= '1';
+                when 4 => b2 <= '1'; b1 <= '0'; b0 <= '0';
+                when 5 => b2 <= '1'; b1 <= '0'; b0 <= '1';
+                when 6 => b2 <= '1'; b1 <= '1'; b0 <= '0';
+                when 7 => b2 <= '1'; b1 <= '1'; b0 <= '1';
+                when others => null;
+            end case;
+
+            wait for period;
+
+            -- Check outputs (a b c d e f g)
+            case i is
+                when 0 =>
+                    assert (a&b&c&d&e&f&g = "1111110")
+                    report "Error at 0" severity error;
+                when 1 =>
+                    assert (a&b&c&d&e&f&g = "0110000")
+                    report "Error at 1" severity error;
+                when 2 =>
+                    assert (a&b&c&d&e&f&g = "1101101")
+                    report "Error at 2" severity error;
+                when 3 =>
+                    assert (a&b&c&d&e&f&g = "1111001")
+                    report "Error at 3" severity error;
+                when 4 =>
+                    assert (a&b&c&d&e&f&g = "0110011")
+                    report "Error at 4" severity error;
+                when 5 =>
+                    assert (a&b&c&d&e&f&g = "1011011")
+                    report "Error at 5" severity error;
+                when 6 =>
+                    assert (a&b&c&d&e&f&g = "1011111")
+                    report "Error at 6" severity error;
+                when 7 =>
+                    assert (a&b&c&d&e&f&g = "1110000")
+                    report "Error at 7" severity error;
+                when others => null;
+            end case;
+
+        end loop;
+
+        report "All test cases passed!" severity note;
+
+        wait;
+    end process;
+
+end simple;
+----------------------------------------------------------------------------------------------
