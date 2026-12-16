@@ -1,0 +1,242 @@
+ESE 382 Lab 7
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity ha_mixed_simnet is
+    port(
+        a, b : in std_logic;
+        sum, carry_out : out std_logic
+    );
+end ha_mixed_simnet;
+
+architecture mixed of ha_mixed_simnet is
+begin
+
+    -- Dataflow style
+    sum <= a xor b;
+
+    -- Behavioral style
+    process(a, b)
+    begin
+        carry_out <= a and b;
+    end process;
+
+end mixed;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity and_2 is
+    port(
+        i1, i2 : in std_logic;
+        o1 : out std_logic
+    );
+end and_2;
+
+architecture dataflow of and_2 is
+begin
+
+    o1 <= i1 and i2;
+
+end;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+-- Inverter
+entity inv is
+    port(
+        i1 : in std_logic;
+        o1 : out std_logic
+    );
+end inv;
+
+architecture dataflow of inv is
+begin
+
+    o1 <= not i1;
+
+end;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity or_2 is
+    port(
+        i1, i2 : in std_logic;
+        o1 : out std_logic
+    );
+end or_2;
+
+architecture dataflow of or_2 is
+begin
+
+    o1 <= i1 or i2;
+
+end;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity xor_2 is
+    port(
+        i1, i2 : in std_logic;
+        o1 : out std_logic
+    );
+end xor_2;
+
+architecture xor_2_struct of xor_2 is
+    signal n1, n2, n3, n4 : std_logic;
+begin
+
+    u1: entity work.inv
+    port map(i1 => i1, o1 => n1);
+
+    u2: entity work.inv
+    port map(i1 => i2, o1 => n2);
+
+    u3: entity work.and_2
+    port map(i1 => i1, i2 => n2, o1 => n3);
+
+    u4: entity work.and_2
+    port map(i1 => n1, i2 => i2, o1 => n4);
+
+    u5: entity work.or_2
+    port map(i1 => n3, i2 => n4, o1 => o1);
+
+end xor_2_struct;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+entity half_adder is
+    port(
+        a, b : in std_logic;
+        sum, carry_out : out std_logic
+    );
+end half_adder;
+
+architecture structural of half_adder is
+begin
+
+    u1: entity work.xor_2
+    port map(i1 => a, i2 => b, o1 => sum);
+
+    u2: entity work.and_2
+    port map(i1 => a, i2 => b, o1 => carry_out);
+
+end structural;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity full_adder is
+    port (
+        a, b, carry_in : in std_logic;
+        sum, carry_out : out std_logic
+    );
+end full_adder;
+
+architecture structural of full_adder is
+    signal s1, c1, c2 : std_logic;
+begin
+
+    -- First Half Adder
+    HA1: entity work.half_adder
+    port map(
+        a => a,
+        b => b,
+        sum => s1,
+        carry_out => c1
+    );
+
+    -- Second Half Adder
+    HA2: entity work.half_adder
+    port map(
+        a => s1,
+        b => carry_in,
+        sum => sum,
+        carry_out => c2
+    );
+
+    -- OR gate
+    OR1: entity work.or_2
+    port map(
+        i1 => c1,
+        i2 => c2,
+        o1 => carry_out
+    );
+
+end structural;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+entity tb_full_adder is
+end tb_full_adder;
+
+architecture test of tb_full_adder is
+    signal a, b, carry_in : std_logic := '0';
+    signal sum, carry_out : std_logic;
+begin
+
+    uut: entity work.full_adder
+    port map(
+        a => a,
+        b => b,
+        carry_in => carry_in,
+        sum => sum,
+        carry_out => carry_out
+    );
+
+    stimulus: process
+        variable temp : std_logic_vector(2 downto 0);
+    begin
+
+        for i in 0 to 7 loop
+            temp := std_logic_vector(to_unsigned(i, 3));
+
+            a <= temp(2);
+            b <= temp(1);
+            carry_in <= temp(0);
+
+            wait for 10 ns;
+        end loop;
+
+        wait;
+    end process;
+
+end test;
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity ha_mixed_simnet is
+    port(
+        a, b : in std_logic;
+        sum, carry_out : out std_logic
+    );
+end ha_mixed_simnet;
+
+architecture mixed of ha_mixed_simnet is
+begin
+
+    process(a, b)
+    begin
+        sum <= a xor b;
+    end process;
+
+    -- Behavioral style
+    process(a, b)
+    begin
+        carry_out <= a and b;
+    end process;
+
+end mixed;
