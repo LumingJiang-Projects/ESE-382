@@ -1,0 +1,343 @@
+ESE 382 Lab 8 
+---------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+-- Entity declaration for D latch
+entity d_latch is
+port(
+    d : in std_logic; -- Data input
+    le_bar : in std_logic; -- Latch enable (active LOW)
+    ql : out std_logic -- Latch output
+);
+end d_latch;
+
+-- Behavioral architecture definition
+architecture behavioral of d_latch is
+
+-- Constant declaration
+constant period : time := 20ns;
+
+begin
+
+-- Process block describes latch behavior
+-- Sensitivity list includes inputs that affect output
+process(d, le_bar)
+begin
+    -- When latch enable is LOW, latch is transparent
+    -- Output follows the input directly
+    if le_bar = '0' then
+        ql <= d;
+    end if;
+
+    -- When le_bar = '1', no assignment occurs
+    -- Output retains its previous value (latch behavior)
+end process;
+
+end behavioral;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+-- Entity declaration for D flip-flop
+entity d_flip_flop is
+port(
+    d : in std_logic; -- Data input
+    clk : in std_logic; -- Clock input
+    qff : out std_logic -- Flip-flop output
+);
+end d_flip_flop;
+
+-- Behavioral architecture definition
+architecture behavioral of d_flip_flop is
+
+-- Constant declaration
+constant period : time := 20ns;
+
+begin
+
+-- Process triggered on changes of the clock signal
+process(clk)
+begin
+    -- On rising edge of clock, store input 'd' into output 'qff'
+    if rising_edge(clk) then
+        qff <= d;
+    end if;
+
+    -- Between clock edges, output holds its previous value
+    -- This is characteristic of edge-triggered flip-flops
+end process;
+
+end behavioral;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+-- Top-level entity to compare latch and flip-flop behavior
+entity latch_vs_flip_flop is
+port(
+    d : in std_logic; -- Data input
+    clk : in std_logic; -- Clock input
+    ql : out std_logic; -- Output from D latch
+    qff : out std_logic -- Output from D flip-flop
+);
+end latch_vs_flip_flop;
+
+-- Structural architecture connects components
+architecture structural of latch_vs_flip_flop is
+
+-- Constant declaration
+constant period : time := 20ns;
+
+begin
+
+-- Instantiate D latch
+-- clk is connected to le_bar (active LOW enable)
+-- So latch is transparent when clk = '0'
+u0: entity work.d_latch
+port map(
+    d => d,
+    le_bar => clk,
+    ql => ql
+);
+
+-- Instantiate D flip-flop
+-- Output updates only on rising edge of clk
+u1: entity work.d_flip_flop
+port map(
+    d => d,
+    clk => clk,
+    qff => qff
+);
+
+end structural;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+-- Entity declaration for D flip-flop with enable and asynchronous active-low reset
+entity dff_en is
+port(
+    d : in std_logic; -- Data input
+    clk : in std_logic; -- Clock input (rising-edge triggered)
+    en : in std_logic; -- Enable input (active high)
+    rst_bar : in std_logic; -- Asynchronous reset (active low)
+    q : out std_logic -- Output
+);
+end dff_en;
+
+architecture behavioral of dff_en is
+begin
+
+-- Process is sensitive to clock and asynchronous reset
+process(clk, rst_bar)
+begin
+
+    -- Asynchronous reset: takes priority over all other inputs
+    -- When rst_bar = '0', output is immediately reset to '0'
+    if rst_bar = '0' then
+        q <= '0'; -- async reset
+
+    -- Rising edge detection for clock
+    elsif rising_edge(clk) then
+
+        -- Enable condition: output updates only when en = '1'
+        if en = '1' then
+            q <= d; -- Capture input data on rising edge
+        end if;
+
+        -- If en = '0', output retains its previous value (no assignment)
+    end if;
+
+end process;
+
+end behavioral;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+-- Entity: 7-bit right rotate register with load, enable, and reset
+entity right is
+port(
+    clk : in std_logic; -- Clock input (rising-edge triggered)
+    rst_bar : in std_logic; -- Active-low reset
+    en : in std_logic; -- Enable input (controls rotation)
+    load : in std_logic; -- Load control (parallel load)
+    d : in std_logic_vector(6 downto 0); -- 7-bit data input
+    q : out std_logic_vector(6 downto 0) -- 7-bit output
+);
+end right;
+
+architecture behavioral of right is
+signal reg : std_logic_vector(6 downto 0); -- Internal register storage
+begin
+
+-- Sequential process triggered on rising edge of clock
+process(clk)
+begin
+    if rising_edge(clk) then
+
+        -- Synchronous reset (checked on clock edge)
+        -- When rst_bar = '0', register is cleared
+        if rst_bar = '0' then
+            reg <= (others => '0');
+
+        -- Parallel load operation (higher priority than enable)
+        -- Loads input data directly into register
+        elsif load = '1' then
+            reg <= d;
+
+        -- Rotate-right operation (circular shift)
+        -- Only occurs when enable is asserted
+        elsif en = '1' then
+            reg <= std_logic_vector(unsigned(reg) ror 1);
+
+        -- If none of the above conditions are met,
+        -- register retains its previous value
+        end if;
+
+    end if;
+end process;
+
+-- Continuous assignment of internal register to output
+q <= reg;
+
+end behavioral;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use work.all;
+
+-- Entity: 7-bit left rotate register with load, enable, and reset
+entity left is
+port(
+    clk : in std_logic; -- Clock input (rising-edge triggered)
+    rst_bar : in std_logic; -- Active-low reset
+    en : in std_logic; -- Enable input (controls rotation)
+    load : in std_logic; -- Load control (parallel load)
+    d : in std_logic_vector(6 downto 0); -- 7-bit data input
+    q : out std_logic_vector(6 downto 0) -- 7-bit output
+);
+end left;
+
+architecture behavioral of left is
+signal reg : std_logic_vector(6 downto 0); -- Internal register storage
+begin
+
+-- Sequential process triggered on rising edge of clock
+process(clk)
+begin
+    if rising_edge(clk) then
+
+        -- Synchronous reset (checked on clock edge)
+        -- When rst_bar = '0', register is cleared
+        if rst_bar = '0' then
+            reg <= (others => '0');
+
+        -- Parallel load operation (higher priority than enable)
+        -- Loads input data directly into register
+        elsif load = '1' then
+            reg <= d;
+
+        -- Rotate-left operation (circular shift)
+        -- Only occurs when enable is asserted
+        elsif en = '1' then
+            reg <= std_logic_vector(unsigned(reg) rol 1);
+
+        -- If none of the above conditions are met,
+        -- register retains its previous value
+        end if;
+
+    end if;
+end process;
+
+-- Continuous assignment of internal register to output
+q <= reg;
+
+end behavioral;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+
+-- Entity: Pattern generator combining two 7-bit inputs
+entity pattern_gen is
+port(
+    ror_in : in std_logic_vector(6 downto 0); -- Input from right-rotate register
+    rol_in : in std_logic_vector(6 downto 0); -- Input from left-rotate register
+    led_array : out std_logic_vector(6 downto 0) -- Output to LED array
+);
+end pattern_gen;
+
+architecture dataflow of pattern_gen is
+begin
+
+-- Bitwise OR operation between the two inputs
+-- Each bit of the output is the OR of corresponding bits from ror_in and rol_in
+-- This combines both patterns into a single LED display
+led_array <= ror_in or rol_in;
+
+end dataflow;
+--------------------------------------------------------------------------------------------
+library ieee;
+use ieee.std_logic_1164.all;
+use work.all;
+
+-- Top-level design that generates a "mesmerizing" LED pattern
+entity mesmerize is
+port(
+    clk : in std_logic; -- Clock input
+    rst_bar : in std_logic; -- Active-low reset
+    load : in std_logic; -- Load control for initializing registers
+    led_array : out std_logic_vector(6 downto 0) -- Output to LED array
+);
+end mesmerize;
+
+architecture structural of mesmerize is
+
+-- Internal signals to connect submodules
+signal ror_q, rol_q : std_logic_vector(6 downto 0);
+
+-- Constant defined (not used in this architecture, possibly for simulation timing)
+constant period: time := 20ns;
+
+begin
+
+-- Instance of right rotate register
+-- Initializes with "1000000" and continuously rotates right (en = '1')
+u0: entity work.right
+port map(
+    clk, -- clock input
+    rst_bar, -- reset input
+    '1', -- enable always active
+    load, -- load control
+    "1000000", -- initial pattern (MSB = 1)
+    ror_q -- output of right rotate register
+);
+
+-- Instance of left rotate register
+-- Initializes with "0000001" and continuously rotates left (en = '1')
+u1: entity work.left
+port map(
+    clk, -- clock input
+    rst_bar, -- reset input
+    '1', -- enable always active
+    load, -- load control
+    "0000001", -- initial pattern (LSB = 1)
+    rol_q -- output of left rotate register
+);
+
+-- Pattern generator combines both rotating patterns
+-- Output drives the LED array
+u2: entity work.pattern_gen
+port map(
+    ror_q, -- right-rotating pattern input
+    rol_q, -- left-rotating pattern input
+    led_array -- combined LED output
+);
+
+end structural;
