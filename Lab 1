@@ -1,0 +1,22 @@
+ESE 382 Lab 1
+------------------------------------------------------------------------------------------------------------------
+library IEEE;
+use IEEE.std_logic_1164.all;
+
+entity half_adder is
+    port(
+        a : in STD_LOGIC;
+        b : in STD_LOGIC;
+        sum : out STD_LOGIC;
+        carry_out : out STD_LOGIC
+    );
+end half_adder;
+
+architecture dataflow of half_adder is
+begin
+
+    sum <= (not a and b) or (a and not b);
+    carry_out <= a and b;
+
+end dataflow;
+------------------------------------------------------------------------------------------------------------------
